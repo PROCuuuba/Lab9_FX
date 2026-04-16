@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.geometry.Insets?>
+
+<VBox spacing="10" prefWidth="420" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.example.lab9_fx.Client.Controller">
+    <padding><Insets top="15" right="15" bottom="15" left="15"/></padding>
+
+    <Label text="Настройки защиты клиента:" style="-fx-font-weight: bold;"/>
+    <ComboBox fx:id="securityLevelBox" maxWidth="Infinity"/>
+
+    <Separator/>
+
+    <HBox spacing="10">
+        <TextField fx:id="nameField" promptText="Ваше имя" HBox.hgrow="ALWAYS"/>
+        <Button text="REGISTER" onAction="#handleRegister" prefWidth="100"/>
+    </HBox>
+
+    <HBox spacing="10">
+        <TextField fx:id="messageField" promptText="Что вы хотите в подарок?" HBox.hgrow="ALWAYS"/>
+        <Button text="ADD WISH" onAction="#handleWish" prefWidth="100"/>
+    </HBox>
+
+    <Separator/>
+
+    <HBox spacing="10" alignment="CENTER">
+        <Button text="УЗНАТЬ ЦЕЛЬ" onAction="#handleWho" prefWidth="150" style="-fx-background-color: #e1f5fe;"/>
+        <Button text="ASSIGN (Админ)" onAction="#handleAssign" prefWidth="150"/>
+    </HBox>
+
+    <TextArea fx:id="console" prefHeight="200" editable="false" wrapText="true"
+              style="-fx-font-family: 'Monospaced'; -fx-control-inner-background: #fafafa;"/>
+
+    <Button text="REVEAL ALL (Конец игры)" onAction="#handleReveal" maxWidth="Infinity" style="-fx-base: #ffebee;"/>
+</VBox>
