@@ -1,5 +1,7 @@
 package com.example.lab9_fx.Server;
 
+import com.example.lab9_fx.Config;
+
 import java.io.*;
 import java.net.*;
 import java.util.*;
@@ -7,14 +9,13 @@ import java.util.concurrent.*;
 
 public class SantaServer {
     private static final int PORT = 8080;
-
     private static final List<String> participants = new CopyOnWriteArrayList<>();
     private static final Map<String, String> assignments = new ConcurrentHashMap<>();
     private static final Map<String, List<String>> wishes = new ConcurrentHashMap<>();
 
     public static void main(String[] args) {
-        System.out.println(">>> Сервер Тайного Санты запущен на порту " + PORT);
-        try (ServerSocket serverSocket = new ServerSocket(PORT)) {
+        System.out.println(">>> Сервер запущен на порту " + Config.MAIN_SERVER_PORT);
+        try (ServerSocket serverSocket = new ServerSocket(Config.MAIN_SERVER_PORT)) {
             while (true) {
                 new Thread(new ClientHandler(serverSocket.accept())).start();
             }
@@ -35,6 +36,7 @@ public class SantaServer {
                 String input = in.readLine();
                 if (input == null) return;
 
+                // Уровень 2 и 3: Декодирование туннеля
                 if (input.startsWith("ENC|")) {
                     String encodedData = input.substring(4);
                     input = new String(Base64.getDecoder().decode(encodedData));
@@ -50,44 +52,30 @@ public class SantaServer {
                         if (!participants.contains(name)) participants.add(name);
                         out.println("OK|Зарегистрирован: " + name);
                         break;
-
                     case "WISH":
-                        String owner = p[1];
-                        String wishText = p[2];
-                        wishes.computeIfAbsent(owner, k -> new ArrayList<>()).add(wishText);
-                        out.println("OK|Желание добавлено в ваш список!");
+                        wishes.computeIfAbsent(p[1], k -> new ArrayList<>()).add(p[2]);
+                        out.println("OK|Желание добавлено!");
                         break;
-
                     case "ASSIGN":
                         assignSantas();
-                        out.println("OK|Пары распределены между всеми участниками!");
+                        out.println("OK|Пары распределены!");
                         break;
-
                     case "WHO":
-                        String user = p[1];
-                        String target = assignments.get(user);
-                        out.println(target != null ? "TARGET|" + target : "ERROR|Пары еще не созданы");
+                        String target = assignments.get(p[1]);
+                        out.println(target != null ? "TARGET|" + target : "ERROR|Пары не созданы");
                         break;
-
                     case "GET_WISHES":
-                        String person = p[1];
-                        List<String> list = wishes.get(person);
-                        if (list == null || list.isEmpty()) {
-                            out.println("LIST|Пока ничего не хочет (список пуст)");
-                        } else {
-                            out.println("LIST|" + String.join(", ", list));
-                        }
+                        List<String> list = wishes.get(p[1]);
+                        out.println("LIST|" + (list == null ? "Пусто" : String.join(", ", list)));
                         break;
-
                     case "REVEAL":
                         out.println("RESULT|" + assignments.toString());
                         break;
-
                     default:
                         out.println("ERROR|Неизвестная команда");
                 }
             } catch (Exception e) {
-                System.out.println("Ошибка обработки клиента: " + e.getMessage());
+                System.out.println("Ошибка: " + e.getMessage());
             }
         }
 
