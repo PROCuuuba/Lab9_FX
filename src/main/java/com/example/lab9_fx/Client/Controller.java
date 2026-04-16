@@ -17,10 +17,10 @@ public class Controller {
     public void initialize() {
         if (securityLevelBox.getItems().isEmpty()) {
             securityLevelBox.getItems().addAll(
-                    "Уровень 0: Direct",
-                    "Уровень 1: Proxy",
-                    "Уровень 2: Туннель",
-                    "Уровень 3: Proxy + Туннель"
+                    "Уровень 0: Direct (Текст)",
+                    "Уровень 1: Proxy (Текст)",
+                    "Уровень 2: Tunnel (Base64)",
+                    "Уровень 3: Proxy + Tunnel"
             );
             securityLevelBox.getSelectionModel().selectFirst();
         }
@@ -30,13 +30,14 @@ public class Controller {
     @FXML private void handleWish() { executeCommand("WISH|" + nameField.getText() + "|" + messageField.getText()); }
     @FXML private void handleAssign() { executeCommand("ASSIGN|admin"); }
     @FXML private void handleReveal() { executeCommand("REVEAL|admin"); }
+
     @FXML private void handleWho() {
         String whoResponse = sendRequest("WHO|" + nameField.getText());
         if (whoResponse.startsWith("TARGET|")) {
-            String targetName = whoResponse.substring(7);
-            log("Ваша цель: " + targetName);
-            String wishResponse = sendRequest("GET_WISHES|" + targetName);
-            log("Вишлист: " + (wishResponse.startsWith("LIST|") ? wishResponse.substring(5) : wishResponse));
+            String target = whoResponse.substring(7);
+            log("Ваша цель: " + target);
+            String wishResp = sendRequest("GET_WISHES|" + target);
+            log("Её вишлист: " + (wishResp.startsWith("LIST|") ? wishResp.substring(5) : wishResp));
         } else { log(whoResponse); }
     }
 
@@ -44,24 +45,29 @@ public class Controller {
 
     private String sendRequest(String rawCommand) {
         int level = securityLevelBox.getSelectionModel().getSelectedIndex();
-
         int port = (level == 1 || level == 3) ? Config.PROXY_SERVER_PORT : Config.MAIN_SERVER_PORT;
-        String targetIp = Config.SERVER_IP;
+        String ip = Config.SERVER_IP;
 
-        try (Socket socket = new Socket(targetIp, port);
+        try (Socket socket = new Socket(ip, port);
              PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
              BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
 
-            String messageToSend = (level >= 2)
-                    ? "ENC|" + Base64.getEncoder().encodeToString(rawCommand.getBytes())
-                    : rawCommand;
+            String commandWithLevel = "[L" + level + "] " + rawCommand;
 
-            out.println(messageToSend);
-            return in.readLine();
+            String toSend = (level >= 2)
+                    ? "ENC|" + Base64.getEncoder().encodeToString(commandWithLevel.getBytes())
+                    : commandWithLevel;
+
+            System.out.println("[КЛИЕНТ] Уровень " + level + " | Отправка: " + toSend);
+
+            out.println(toSend);
+            String resp = in.readLine();
+            return (resp != null) ? resp : "Нет ответа";
+
         } catch (IOException e) {
-            return "Ошибка связи: " + e.getMessage();
+            return "Ошибка: " + e.getMessage();
         }
     }
 
-    private void log(String msg) { console.appendText(msg + "\n"); }
+    private void log(String m) { console.appendText(m + "\n"); }
 }

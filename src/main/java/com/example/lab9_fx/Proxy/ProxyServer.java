@@ -10,23 +10,24 @@ public class ProxyServer {
             System.out.println(">>> Прокси запущен на порту " + Config.PROXY_SERVER_PORT);
             while (true) {
                 Socket client = proxySocket.accept();
-                new Thread(() -> handleProxy(client, "127.0.0.1", Config.MAIN_SERVER_PORT)).start();
+                System.out.println("[ПРОКСИ] Перехват соединения от клиента и пересылка на сервер...");
+                new Thread(() -> handleProxy(client)).start();
             }
         } catch (IOException e) { e.printStackTrace(); }
     }
 
-    private static void handleProxy(Socket client, String host, int port) {
-        try (Socket server = new Socket(host, port);
+    private static void handleProxy(Socket client) {
+        try (Socket server = new Socket("127.0.0.1", Config.MAIN_SERVER_PORT);
              InputStream cin = client.getInputStream(); OutputStream sout = server.getOutputStream();
              InputStream sin = server.getInputStream(); OutputStream cout = client.getOutputStream()) {
 
-            byte[] buffer = new byte[4096];
-            int read = cin.read(buffer);
-            if (read != -1) { sout.write(buffer, 0, read); sout.flush(); }
+            byte[] buf = new byte[4096];
+            int read = cin.read(buf);
+            if (read != -1) { sout.write(buf, 0, read); sout.flush(); }
 
-            read = sin.read(buffer);
-            if (read != -1) { cout.write(buffer, 0, read); cout.flush(); }
+            read = sin.read(buf);
+            if (read != -1) { cout.write(buf, 0, read); cout.flush(); }
 
-        } catch (IOException e) { System.out.println("Proxy error: " + e.getMessage()); }
+        } catch (IOException e) { System.out.println("[ПРОКСИ ОШИБКА] " + e.getMessage()); }
     }
 }
